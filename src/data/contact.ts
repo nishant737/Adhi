@@ -10,7 +10,12 @@ const address = {
 export const contact = {
   phones: ["+91 91803 22517"],
   whatsapp: "919180322517", // country code + number, digits only (used for wa.me links)
-  email: "hr@aadhiconsultingservices.com",
+  email: "info@aadhiconsultingservices.com",
+  // HR desk for employers (hiring, staffing, payroll). Shown next to the main details, labelled "For employers".
+  employers: {
+    phone: "+91 99671 21288",
+    email: "hr@aadhiconsultingservices.com",
+  },
   address: `${address.street}, ${address.locality} ${address.postalCode}`,
   addressParts: address,
   // PLACEHOLDERS — paste the real profile links (leave "" to hide an icon)

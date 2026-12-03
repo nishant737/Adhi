@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import About from "@/components/About";
-import CtaBand from "@/components/CtaBand";
 import Faculty from "@/components/Faculty";
 import PageHeader from "@/components/PageHeader";
 
@@ -25,7 +24,6 @@ export default function AboutPage() {
       />
       <About />
       <Faculty />
-      <CtaBand />
     </main>
   );
 }

@@ -8,9 +8,8 @@ const links = [
   { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Jobs", href: "/careers" },
+  { label: "Gallery", href: "/gallery" },
   { label: "Contact Us", href: "/contact" },
-  { label: "Reviews", href: "/#reviews" },
-  { label: "FAQ", href: "/contact#faq" },
 ];
 
 const services = [
@@ -67,18 +66,20 @@ export default function Footer() {
           </FooterList>
 
           <FooterList title="Contact" className="col-span-2 border-t border-white/10 pt-8 md:col-span-1 md:border-0 md:pt-0">
-            {contact.phones.map((phone) => (
-              <ContactItem key={phone} icon={<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />}>
-                <a href={telHref(phone)} className="transition-colors hover:text-white">
-                  {phone}
+            {[
+              { who: "For employers", phone: contact.employers.phone, email: contact.employers.email },
+              { who: "For employees & general", phone: contact.phones[0], email: contact.email },
+            ].map((c) => (
+              <ContactItem key={c.who} icon={<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />}>
+                <span className="block text-xs text-white/45">{c.who}</span>
+                <a href={telHref(c.phone)} className="block transition-colors hover:text-white">
+                  {c.phone}
+                </a>
+                <a href={`mailto:${c.email}`} className="block break-all transition-colors hover:text-white">
+                  {c.email}
                 </a>
               </ContactItem>
             ))}
-            <ContactItem icon={<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>}>
-              <a href={`mailto:${contact.email}`} className="break-all transition-colors hover:text-white">
-                {contact.email}
-              </a>
-            </ContactItem>
             <ContactItem icon={<><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>}>
               {contact.address}
             </ContactItem>

@@ -13,6 +13,7 @@ export const navLinks = [
   { label: "About", href: "/about", hint: "Who we are, our team, reviews" },
   { label: "Services", href: "/services", hint: "Placement, visa, training, payroll" },
   { label: "Jobs", href: "/careers", hint: "Current openings, apply in one tap" },
+  { label: "Gallery", href: "/gallery", hint: "Our office, trainings and placed candidates" },
   { label: "Contact Us", href: "/contact", hint: "Enquiries, FAQs, visit us" },
 ];
 
@@ -78,6 +79,7 @@ export default function Navbar() {
           hidden && !open ? "-translate-y-full" : "translate-y-0"
         } ${overHero ? "bg-transparent" : "bg-white/85 shadow-[0_1px_0_rgba(13,33,66,0.08)] backdrop-blur-xl"}`}
       >
+        {/* Logo on the left, menu button on the right (every screen size) */}
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-5 py-3 sm:px-10 sm:py-4">
           <Link href="/" onClick={() => setOpen(false)} className="shrink-0">
             <Image
@@ -90,60 +92,27 @@ export default function Navbar() {
             />
           </Link>
 
-          {/* Desktop: every page one click away */}
-          <nav aria-label="Main" className="hidden lg:block">
-            <ul className="flex items-center gap-1 rounded-full bg-white/70 p-1 shadow-[0_1px_0_rgba(13,33,66,0.06)] ring-1 ring-[#0d2142]/[0.06] backdrop-blur">
-              {navLinks.map((link) => {
-                const current = isCurrent(pathname, link.href);
-                return (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      aria-current={current ? "page" : undefined}
-                      className={`block rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                        current ? "bg-[#0d2142] text-white" : "text-[#0d2142]/75 hover:bg-[#e6ecfa] hover:text-[#0d2142]"
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/careers"
-              className="hidden items-center gap-2 rounded-full bg-[#0d2142] px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-[#0d2142]/15 transition-colors hover:bg-[#16305c] sm:inline-flex"
-            >
-              Apply for jobs
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </Link>
-            <MenuButton open={false} onClick={() => setOpen(true)} className="lg:hidden" />
-          </div>
+          <MenuButton open={false} onClick={() => setOpen(true)} />
         </div>
       </header>
 
-      {/* Phones/tablets: full-screen menu with a short hint under each page so visitors know where to tap */}
+      {/* Full-screen menu with a short hint under each page so visitors know where to tap */}
       <div
         id="site-menu"
         data-lenis-prevent
         aria-hidden={!open}
-        className={`fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white/95 backdrop-blur-xl transition-opacity duration-500 lg:hidden ${
+        className={`fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white/95 backdrop-blur-xl transition-opacity duration-500 ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
-        <div className="flex items-center justify-between px-5 py-3 sm:px-10 sm:py-4">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 sm:px-10 sm:py-4">
           <Link href="/" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
             <Image src="/images/logo.png" alt="Aadhi Consulting Services" width={654} height={300} className="h-8 w-auto sm:h-10" />
           </Link>
           <MenuButton open onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
         </div>
 
-        <nav aria-label="Main" className="flex-1 px-5 pt-4 sm:px-10">
+        <nav aria-label="Main" className="mx-auto w-full max-w-3xl flex-1 px-5 pt-4 sm:px-10 lg:flex lg:flex-col lg:justify-center lg:pt-0">
           <ul className="divide-y divide-[#0d2142]/[0.07] border-y border-[#0d2142]/[0.07]">
             {navLinks.map((link, i) => {
               const current = isCurrent(pathname, link.href);
@@ -178,15 +147,7 @@ export default function Navbar() {
           </ul>
         </nav>
 
-        <div className="grid grid-cols-2 gap-2 px-5 pb-8 pt-6 sm:px-10">
-          <Link
-            href="/careers"
-            tabIndex={open ? 0 : -1}
-            onClick={() => setOpen(false)}
-            className="flex items-center justify-center rounded-full bg-[#0d2142] px-4 py-3.5 text-sm font-medium text-white"
-          >
-            Apply for jobs
-          </Link>
+        <div className="mx-auto w-full max-w-3xl px-5 pb-8 pt-6 sm:px-10">
           <a
             href={whatsappHref}
             target="_blank"

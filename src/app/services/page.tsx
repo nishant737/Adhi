@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import CtaBand from "@/components/CtaBand";
 import Manpower from "@/components/Manpower";
 import PageHeader from "@/components/PageHeader";
 import Services from "@/components/Services";
@@ -19,9 +18,9 @@ export default function ServicesPage() {
         eyebrow="Services"
         title="Everything we do,"
         accent="in one place."
-        intro="For job seekers: placement, visas and training. For employers: hiring and payroll. Jump to the part you need."
+        intro="For employees: placement, visas and training. For employers: hiring and payroll. Jump to the part you need."
         jumps={[
-          { label: "For job seekers", href: "#services" },
+          { label: "For employees", href: "#services" },
           { label: "For employers", href: "#employers" },
           { label: "Industries & roles", href: "#manpower" },
         ]}
@@ -29,7 +28,6 @@ export default function ServicesPage() {
       <Services />
       <Solutions />
       <Manpower />
-      <CtaBand />
     </main>
   );
 }

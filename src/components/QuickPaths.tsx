@@ -7,7 +7,7 @@ import Reveal from "./Reveal";
 // The first thing under the hero: visitors pick what they came for and go straight there
 const paths: { who: string; title: string; body: string; cta: string; href: string; icon: ReactNode; featured?: boolean }[] = [
   {
-    who: "For job seekers",
+    who: "For employees",
     title: "Find a job in India or abroad",
     body: "Browse current openings in the Gulf, Europe and India, and apply in one tap.",
     cta: "See open jobs",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { contact, telHref } from "@/data/contact";
 import { countryCodes, type CountryCode } from "@/data/countryCodes";
 import { HONEYPOT, SHEET_URL, sendToSheet } from "@/data/sheet";
@@ -92,23 +92,19 @@ export default function Contact() {
     }
   };
 
-  const details = [
-    {
-      label: "Call us",
-      // Each number is its own tap-to-call link, so the card itself isn't a link
-      value: (
-        <>
-          {contact.phones.map((phone) => (
-            <a key={phone} href={telHref(phone)} className="block transition-colors hover:text-[#3f74b5]">
-              {phone}
-            </a>
-          ))}
-        </>
-      ),
-      icon: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /> },
-    { label: "Hours", value: contact.hours, icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> },
-    { label: "Email", value: contact.email, href: `mailto:${contact.email}`, icon: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></> },
-    { label: "Visit", value: contact.address, icon: <><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></> },
+  // Phone + email for each audience; every number and address is its own tap-to-call / mail link
+  const reach = (phone: string, email: string) => (
+    <>
+      <a href={telHref(phone)} className="block transition-colors hover:text-[#3f74b5]">{phone}</a>
+      <a href={`mailto:${email}`} className="block break-all font-normal text-[#0d2142]/70 transition-colors hover:text-[#3f74b5]">{email}</a>
+    </>
+  );
+  const phoneIcon = <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" />;
+  const details: { label: string; value: ReactNode; icon: ReactNode; wide?: boolean }[] = [
+    { label: "For employers", value: reach(contact.employers.phone, contact.employers.email), icon: phoneIcon },
+    { label: "For employees & general", value: reach(contact.phones[0], contact.email), icon: phoneIcon },
+    { label: "Hours", value: contact.hours, icon: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>, wide: true },
+    { label: "Visit", value: contact.address, icon: <><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></>, wide: true },
   ];
 
   return (
@@ -148,16 +144,9 @@ export default function Contact() {
                     </span>
                   </>
                 );
-                const cls = "group flex h-full items-start gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_0_rgba(13,33,66,0.05)] transition-shadow duration-300";
                 return (
-                  <li key={d.label} className={d.label === "Visit" || d.label === "Email" ? "sm:col-span-2" : ""}>
-                    {d.href ? (
-                      <a href={d.href} className={`${cls} hover:shadow-[0_16px_40px_rgba(13,33,66,0.1)]`}>
-                        {body}
-                      </a>
-                    ) : (
-                      <div className={cls}>{body}</div>
-                    )}
+                  <li key={d.label} className={d.wide ? "sm:col-span-2" : ""}>
+                    <div className="group flex h-full items-start gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_0_rgba(13,33,66,0.05)]">{body}</div>
                   </li>
                 );
               })}
@@ -288,9 +277,9 @@ export default function Contact() {
                       </p>
                       <p className="mt-1">
                         Please call{" "}
-                        <a href={telHref(contact.phones[0])} className="font-medium underline underline-offset-4">{contact.phones[0]}</a>{" "}
+                        <a href={telHref(contact.employers.phone)} className="font-medium underline underline-offset-4">{contact.employers.phone}</a>{" "}
                         or email{" "}
-                        <a href={`mailto:${contact.email}`} className="break-all font-medium underline underline-offset-4">{contact.email}</a>.
+                        <a href={`mailto:${contact.employers.email}`} className="break-all font-medium underline underline-offset-4">{contact.employers.email}</a>.
                       </p>
                     </div>
                   )}

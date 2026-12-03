@@ -122,7 +122,7 @@ export default function Services() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-[#e6ecfa] px-4 py-2 text-xs font-medium sm:px-5 sm:py-2.5 sm:text-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-[#3f74b5]" />
-              Our Services
+              For Employees
             </span>
             <h2 className="mt-5 max-w-3xl text-[2.1rem] font-medium leading-[1.02] tracking-[-0.04em] sm:mt-6 sm:text-6xl lg:mt-5 lg:text-[3.5rem]">
               From your first call to your <span className="text-[#3f74b5]">first day abroad.</span>
