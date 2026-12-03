@@ -7,10 +7,15 @@
  *   3. Copy the Web app URL and set it as NEXT_PUBLIC_SHEET_URL in Vercel.
  *
  * After editing this script, publish a new version: Deploy → Manage deployments → Edit → New version.
+ *
+ * Day to day the client only edits the "Openings" tab (see the "How to use" tab the setup creates):
+ * add a row to post a job, delete the row or set Active to "No" to take it down.
+ * The website picks up changes within about a minute.
  */
 
 const APPLICATIONS = "Applications";
 const OPENINGS = "Openings";
+const HELP = "How to use";
 const ENQUIRIES = "Enquiries";
 const CV_FOLDER = "Aadhi CVs";
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -25,7 +30,7 @@ const APPLICATION_HEADERS = ["Date", "Type", "Role", "Location", "Name", "Phone"
 const ENQUIRY_HEADERS = ["Date", "Company", "Name", "Phone", "Email", "Service", "Positions", "Requirements"];
 const OPENING_HEADERS = ["Title", "Location", "Region", "Type", "Experience", "Salary", "Active"];
 
-// Creates both tabs with headers (safe to run again; it never deletes data).
+// Creates the tabs with headers (safe to run again; it never deletes data).
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   ensureSheet(ss, APPLICATIONS, APPLICATION_HEADERS);
@@ -33,15 +38,65 @@ function setup() {
   const openings = ensureSheet(ss, OPENINGS, OPENING_HEADERS);
   if (openings.getLastRow() === 1) {
     openings.getRange(2, 1, 6, OPENING_HEADERS.length).setValues([
-      ["Assistant Asset Manager", "Mangalore", "India", "Full-time", "", "₹20,000 – ₹30,000", "Yes"],
-      ["Accountant", "India", "India", "Full-time", "", "", "Yes"],
-      ["Assistant Store Manager", "India", "India", "Full-time", "", "", "Yes"],
-      ["Civil Engineer", "India", "India", "Full-time", "", "", "Yes"],
-      ["Caregiver", "Israel", "Abroad", "Full-time", "", "", "Yes"],
-      ["Registered Nurse", "Abroad", "Abroad", "Full-time", "", "", "Yes"],
+      ["Assistant Asset Manager", "Mangalore", "India", "Full time", "", "₹20,000 to ₹30,000", "Yes"],
+      ["Accountant", "India", "India", "Full time", "", "", "Yes"],
+      ["Assistant Store Manager", "India", "India", "Full time", "", "", "Yes"],
+      ["Civil Engineer", "India", "India", "Full time", "", "", "Yes"],
+      ["Caregiver", "Israel", "Abroad", "Full time", "", "", "Yes"],
+      ["Registered Nurse", "Abroad", "Abroad", "Full time", "", "", "Yes"],
     ]);
   }
+
+  // Drop-downs, so Region and Active can't be mistyped
+  const rows = openings.getMaxRows() - 1;
+  const list = (values) => SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(false).build();
+  openings.getRange(2, OPENING_HEADERS.indexOf("Region") + 1, rows).setDataValidation(list(["India", "Abroad"]));
+  openings.getRange(2, OPENING_HEADERS.indexOf("Type") + 1, rows).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(["Full time", "Part time", "Contract"], true).setAllowInvalid(true).build()
+  );
+  openings.getRange(2, OPENING_HEADERS.indexOf("Active") + 1, rows).setDataValidation(list(["Yes", "No"]));
+  openings.setColumnWidth(1, 240);
+  openings.setColumnWidth(6, 180);
+
+  writeHelp(ss);
+  ss.setActiveSheet(openings);
   DriveApp.getFoldersByName(CV_FOLDER).hasNext() || DriveApp.createFolder(CV_FOLDER);
+}
+
+// Plain-language instructions for the client, in their own tab
+function writeHelp(ss) {
+  const sheet = ss.getSheetByName(HELP) || ss.insertSheet(HELP);
+  sheet.clear();
+  const lines = [
+    ["How to manage job openings on the website"],
+    [""],
+    ["POST A JOB"],
+    ["Go to the Openings tab and fill in a new row. Only Title and Region are needed; the rest is optional."],
+    ["Region: pick India or Abroad (this drives the India / Abroad filter on the website)."],
+    ["Active: pick Yes."],
+    [""],
+    ["TAKE A JOB DOWN"],
+    ["Either delete the row, or set Active to No (keeps it in the sheet so you can re-post it later by setting Yes)."],
+    [""],
+    ["HOW LONG IT TAKES"],
+    ["Changes show on the website within about a minute. Refresh the Jobs page to see them."],
+    [""],
+    ["PLEASE DON'T"],
+    ["Rename, move or delete the column headings in row 1 of the Openings tab."],
+    ["Rename the Openings, Applications or Enquiries tabs."],
+    [""],
+    ["WHERE APPLICATIONS GO"],
+    ["Applications: every job application and \"Didn't find your role?\" request. The CV column links to the file in the \"Aadhi CVs\" Google Drive folder."],
+    ["Enquiries: every business enquiry from the Contact Us page."],
+    ["Taking a job down never deletes anyone's application."],
+  ];
+  sheet.getRange(1, 1, lines.length, 1).setValues(lines).setWrap(true).setVerticalAlignment("top");
+  sheet.setColumnWidth(1, 720);
+  sheet.getRange(1, 1).setFontSize(14).setFontWeight("bold");
+  ["POST A JOB", "TAKE A JOB DOWN", "HOW LONG IT TAKES", "PLEASE DON'T", "WHERE APPLICATIONS GO"].forEach((h) => {
+    const row = lines.findIndex((l) => l[0] === h) + 1;
+    sheet.getRange(row, 1).setFontWeight("bold").setFontColor("#3f74b5");
+  });
 }
 
 // Website reads the open jobs from the "Openings" tab.
@@ -52,7 +107,7 @@ function doGet() {
   const keys = head.map((h) => String(h).trim().toLowerCase());
   const jobs = rows
     .map((r) => Object.fromEntries(keys.map((k, i) => [k, String(r[i]).trim()])))
-    .filter((j) => j.title && (j.active || "yes").toLowerCase() !== "no");
+    .filter((j) => j.title && !/^(no|n|false|closed|filled|0)$/i.test(j.active || ""));
   return reply({ jobs });
 }
 

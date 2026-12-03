@@ -37,25 +37,45 @@ export async function sendToSheet(payload: SheetPayload): Promise<void> {
   if (!res.ok || !data.ok) throw new Error(data.error || "Could not save");
 }
 
-// Server-side: reads the "Openings" tab, refreshed every 5 minutes. Falls back to jobs.ts.
+// How often the Jobs page re-reads the sheet: a new or removed row shows up within about a minute
+const OPENINGS_REFRESH_SECONDS = 60;
+
+// A row is hidden when its "Active" cell says no (No, N, False, Closed, Filled, 0). Blank counts as yes.
+const isActive = (value = "") => !/^(no|n|false|closed|filled|0)$/i.test(value.trim());
+
+// Server-side: reads the "Openings" tab of the client's Google Sheet.
+// Without a sheet set up, the openings in jobs.ts are shown instead.
+// With a sheet, a failed read on the live site throws on purpose: the Jobs page then keeps showing
+// the last list it read successfully (and tries again on the next visit), rather than old jobs from jobs.ts.
+// During a deploy's build there is no earlier list yet, so a failed read falls back to jobs.ts instead of
+// failing the deploy; the live page then swaps in the sheet's openings within a minute.
 export async function getOpenings(): Promise<Job[]> {
   if (!SHEET_URL) return fallbackJobs;
   try {
-    const res = await fetch(SHEET_URL, { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) return fallbackJobs;
-    const data = (await res.json()) as { jobs?: Record<string, string>[] };
-    if (!Array.isArray(data.jobs)) return fallbackJobs;
-    return data.jobs.map((j) => ({
-      title: j.title,
-      location: j.location || "India",
-      region: /abroad/i.test(j.region ?? "") ? "Abroad" : "India",
-      type: j.type || "Full time",
-      experience: j.experience || undefined,
-      salary: j.salary || undefined,
-    }));
-  } catch {
+    return await readOpenings(SHEET_URL);
+  } catch (err) {
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw err;
+    console.warn("Openings sheet unreachable during build, using jobs.ts for now:", err);
     return fallbackJobs;
   }
+}
+
+async function readOpenings(url: string): Promise<Job[]> {
+  const res = await fetch(url, { next: { revalidate: OPENINGS_REFRESH_SECONDS }, signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`Openings sheet answered ${res.status}`);
+  const data = (await res.json()) as { jobs?: Record<string, unknown>[] };
+  if (!Array.isArray(data.jobs)) throw new Error("Openings sheet sent no job list");
+  const text = (v: unknown) => String(v ?? "").trim();
+  return data.jobs
+    .filter((j) => text(j.title) && isActive(text(j.active)))
+    .map((j) => ({
+      title: text(j.title),
+      location: text(j.location) || "India",
+      region: /abroad/i.test(text(j.region)) ? "Abroad" : "India",
+      type: text(j.type) || "Full time",
+      experience: text(j.experience) || undefined,
+      salary: text(j.salary) || undefined,
+    }));
 }
 
 export function fileToBase64(file: File): Promise<string> {

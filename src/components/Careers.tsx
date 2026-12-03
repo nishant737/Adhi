@@ -73,8 +73,8 @@ export default function Careers({ jobs }: { jobs: Job[] }) {
               </p>
             )}
             <ul className={`mt-5 overflow-hidden rounded-[1.75rem] border border-[#0d2142]/[0.08] ${shown.length ? "" : "hidden"}`}>
-              {shown.map((job) => (
-                <li key={`${job.title}-${job.location}`} className="border-b border-[#0d2142]/[0.07] last:border-b-0">
+              {shown.map((job, i) => (
+                <li key={`${i}-${job.title}-${job.location}`} className="border-b border-[#0d2142]/[0.07] last:border-b-0">
                   <article className="flex flex-col gap-4 p-5 transition-colors duration-300 hover:bg-[#f6f8fc] sm:flex-row sm:items-center sm:justify-between sm:p-6">
                     <div className="min-w-0">
                       <h3 className="text-lg font-medium tracking-tight sm:text-xl">{job.title}</h3>

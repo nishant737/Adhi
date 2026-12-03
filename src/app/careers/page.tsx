@@ -19,7 +19,11 @@ export default async function CareersPage() {
         eyebrow="Jobs"
         title="Open jobs,"
         accent="ready to apply."
-        intro={`${openings.length} openings right now${abroad ? `, ${abroad} of them abroad` : ""}. Filter by India or Abroad and apply in one tap. Don't see your role? Send us your CV.`}
+        intro={
+          openings.length
+            ? `${openings.length} ${openings.length === 1 ? "opening" : "openings"} right now${abroad ? `, ${abroad} of them abroad` : ""}. Filter by India or Abroad and apply in one tap. Don't see your role? Send us your CV.`
+            : "New openings are added often. Tell us the role you want and send your CV, and we'll reach out when we find a match."
+        }
         jumps={[
           { label: "Current openings", href: "#careers" },
           { label: "Send your CV", href: "#request" },
