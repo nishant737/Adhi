@@ -1,45 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import Reveal from "./Reveal";
 
-// The first thing under the hero: visitors pick what they came for and go straight there
-const paths: { who: string; title: string; body: string; cta: string; href: string; icon: ReactNode; featured?: boolean }[] = [
-  {
-    who: "For employees",
-    title: "Find a job in India or abroad",
-    body: "Browse current openings in the Gulf, Europe and India, and apply in one tap.",
-    cta: "See open jobs",
-    href: "/careers",
-    featured: true,
-    icon: (
-      <>
-        <rect x="3" y="7" width="18" height="13" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
-      </>
-    ),
-  },
-  {
-    who: "Going abroad",
-    title: "Visa & language training",
-    body: "Visa stamping, emigration steps and German classes before you fly.",
-    cta: "How we help",
-    href: "/services#services",
-    icon: (
-      <>
-        <rect x="5" y="3" width="14" height="18" rx="2" />
-        <circle cx="12" cy="10" r="3" />
-        <path d="M9 17h6" />
-      </>
-    ),
-  },
+// The first thing under the hero: what Aadhi helps with, at a glance (information only, not links)
+const paths: { who: string; title: string; body: string; icon: ReactNode; featured?: boolean }[] = [
   {
     who: "For employers",
     title: "Hire skilled staff",
     body: "Recruitment and payroll across construction, hotels, healthcare, farming and more.",
-    cta: "Employer services",
-    href: "/services#employers",
+    featured: true,
     icon: (
       <>
         <circle cx="9" cy="8" r="3.5" />
@@ -49,11 +19,43 @@ const paths: { who: string; title: string; body: string; cta: string; href: stri
     ),
   },
   {
+    who: "For employees",
+    title: "Find a job in India or abroad",
+    body: "Current openings in the Gulf, Europe and India, matched to your skills and experience.",
+    icon: (
+      <>
+        <rect x="3" y="7" width="18" height="13" rx="2" />
+        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
+      </>
+    ),
+  },
+  {
+    who: "Going abroad",
+    title: "Visa & Immigration",
+    body: "Step by step help with visa applications, stamping and the emigration process.",
+    icon: (
+      <>
+        <rect x="5" y="3" width="14" height="18" rx="2" />
+        <circle cx="12" cy="10" r="3" />
+        <path d="M9 17h6" />
+      </>
+    ),
+  },
+  {
+    who: "Before you fly",
+    title: "Language training",
+    body: "German classes and job readiness training for your destination country.",
+    icon: (
+      <>
+        <path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 3-2 6-6 8" />
+        <path d="M13 21l4-9 4 9M14.5 18h5" />
+      </>
+    ),
+  },
+  {
     who: "Not sure yet?",
     title: "Talk to a counsellor",
     body: "Free career counselling. Call, WhatsApp or drop in at our Moodbidri office.",
-    cta: "Contact us",
-    href: "/contact",
     icon: <path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12Z" />,
   },
 ];
@@ -103,20 +105,19 @@ export default function QuickPaths() {
             What are you <span className="text-[#3f74b5]">looking for?</span>
           </h2>
           <p className="mx-auto mt-4 max-w-lg text-[0.95rem] leading-relaxed text-[#0d2142]/60 sm:text-lg">
-            Pick one and we&apos;ll take you straight there.
+            Here&apos;s how we help employers and job seekers.
           </p>
         </Reveal>
 
-        <ul className="mt-10 grid gap-3 sm:mt-14 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        <ul className="mt-10 grid gap-3 sm:mt-14 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
           {paths.map((p, i) => (
-            <li key={p.title}>
+            <li key={p.title} className={`lg:col-span-2 ${i === 3 ? "lg:col-start-2" : ""}`}>
               <Reveal delay={i * 70} className="h-full">
-                <Link
-                  href={p.href}
-                  className={`group relative flex h-full flex-col overflow-hidden rounded-[1.5rem] p-6 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 sm:p-7 ${
+                <article
+                  className={`relative flex h-full flex-col overflow-hidden rounded-[1.5rem] p-6 sm:p-7 ${
                     p.featured
                       ? "bg-gradient-to-br from-[#0b1a33] via-[#10275a] to-[#1d4196] text-white shadow-[0_20px_50px_rgba(13,33,66,0.25)]"
-                      : "border border-[#0d2142]/[0.08] bg-[#f6f8fc] hover:shadow-[0_20px_50px_rgba(13,33,66,0.1)]"
+                      : "border border-[#0d2142]/[0.08] bg-[#f6f8fc]"
                   }`}
                 >
                   <span
@@ -133,21 +134,8 @@ export default function QuickPaths() {
                     {p.who}
                   </p>
                   <h3 className="mt-2 text-xl font-medium leading-tight tracking-tight sm:text-[1.4rem]">{p.title}</h3>
-                  <p className={`mt-3 flex-1 text-[0.92rem] leading-relaxed ${p.featured ? "text-white/70" : "text-[#0d2142]/60"}`}>{p.body}</p>
-
-                  <span className={`mt-6 inline-flex items-center gap-2 text-sm font-medium ${p.featured ? "text-white" : "text-[#0d2142]"}`}>
-                    {p.cta}
-                    <span
-                      className={`flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-500 group-hover:translate-x-1 ${
-                        p.featured ? "bg-white text-[#0d2142]" : "bg-[#0d2142] text-white"
-                      }`}
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
-                    </span>
-                  </span>
-                </Link>
+                  <p className={`mt-3 text-[0.92rem] leading-relaxed ${p.featured ? "text-white/70" : "text-[#0d2142]/60"}`}>{p.body}</p>
+                </article>
               </Reveal>
             </li>
           ))}
