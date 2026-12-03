@@ -115,7 +115,9 @@ function doGet() {
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
-    if (!clean(d.name) || !clean(d.phone)) return reply({ ok: false, error: "Name and phone are required" });
+    // Same rules as the website's forms, so junk can't be posted straight to the sheet
+    const problem = invalid(d);
+    if (problem) return reply({ ok: false, error: problem });
     const ss = SpreadsheetApp.getActiveSpreadsheet();
 
     // Business enquiries from the Contact section have their own tab
@@ -149,6 +151,21 @@ function doPost(e) {
   } catch (err) {
     return reply({ ok: false, error: String(err) });
   }
+}
+
+// Returns what's wrong with a submission, or "" when it's fine.
+function invalid(d) {
+  const NAME = /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u;
+  const PHONE = /^\+\d{1,4} \d{6,12}$/; // "+91 9876543210"
+  const EMAIL = /^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/;
+  const name = clean(d.name);
+  if (!NAME.test(name) || name.replace(/\s/g, "").length < 2) return "Please enter a valid name";
+  if (!PHONE.test(clean(d.phone))) return "Please enter a valid phone number";
+  const email = clean(d.email);
+  if (email && !EMAIL.test(email)) return "Please enter a valid email";
+  if (d.kind === "enquiry" && !clean(d.company)) return "Company name is required";
+  if (d.kind === "request" && !clean(d.role)) return "Job title is required";
+  return "";
 }
 
 // Trims and shortens what visitors typed.

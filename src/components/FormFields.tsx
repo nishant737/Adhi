@@ -45,7 +45,11 @@ export function PhoneField({
   onChange,
   onBlur,
   error,
+  tone = "dark",
+  disabled = false,
 }: {
+  tone?: "dark" | "light";
+  disabled?: boolean;
   country: CountryCode;
   onCountry: (c: CountryCode) => void;
   value: string;
@@ -112,27 +116,33 @@ export function PhoneField({
   };
 
   const digits = country.min === country.max ? `${country.max}` : `${country.min} to ${country.max}`;
+  const light = tone === "light";
 
   return (
     <div className="block">
-      <span id={labelId} className="text-sm text-white/60">Phone number</span>
+      <span id={labelId} className={`text-sm ${light ? "text-[#0d2142]/60" : "text-white/60"}`}>Phone number</span>
       <div ref={wrapRef} className="relative mt-2">
         <div
-          className={`flex w-full items-stretch rounded-xl border bg-white/5 transition-colors focus-within:border-white/60 focus-within:bg-white/10 ${
-            error ? "border-[#ff9b9b]/80" : "border-white/15"
-          }`}
+          className={`flex w-full items-stretch rounded-xl border transition-colors ${
+            light
+              ? `bg-[#f6f8fc] focus-within:border-[#3f74b5] focus-within:bg-white ${error ? "border-[#d9534f]/70" : "border-[#0d2142]/12"}`
+              : `bg-white/5 focus-within:border-white/60 focus-within:bg-white/10 ${error ? "border-[#ff9b9b]/80" : "border-white/15"}`
+          } ${disabled ? "opacity-60" : ""}`}
         >
           <button
             type="button"
             onClick={toggle}
+            disabled={disabled}
             aria-haspopup="listbox"
             aria-expanded={open}
             aria-label={`Country code: ${country.name} ${country.dial}`}
-            className="flex shrink-0 items-center gap-1.5 rounded-l-xl border-r border-white/15 pl-3 pr-2 text-sm text-white outline-none hover:bg-white/5 focus-visible:bg-white/10"
+            className={`flex shrink-0 items-center gap-1.5 rounded-l-xl border-r pl-3 pr-2 text-sm outline-none ${
+              light ? "border-[#0d2142]/12 text-[#0d2142] hover:bg-[#eef2fa] focus-visible:bg-[#eef2fa]" : "border-white/15 text-white hover:bg-white/5 focus-visible:bg-white/10"
+            }`}
           >
             <span aria-hidden className="text-base leading-none">{flagOf(country.iso)}</span>
             <span className="tabular-nums">{country.dial}</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`text-white/60 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`${light ? "text-[#0d2142]/50" : "text-white/60"} transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>
               <path d="M6 9l6 6 6-6" />
             </svg>
           </button>
@@ -145,12 +155,14 @@ export function PhoneField({
             aria-labelledby={labelId}
             aria-invalid={!!error}
             aria-describedby={error ? errId : undefined}
-            maxLength={country.max}
             placeholder={`${digits} digits`}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onBlur={onBlur}
-            className="w-full min-w-0 bg-transparent px-3 py-3 text-white tabular-nums outline-none placeholder:text-white/35"
+            disabled={disabled}
+            className={`w-full min-w-0 bg-transparent px-3 py-3 tabular-nums outline-none ${
+              light ? "text-[#0d2142] placeholder:text-[#0d2142]/35" : "text-white placeholder:text-white/35"
+            }`}
           />
         </div>
 
@@ -194,7 +206,11 @@ export function PhoneField({
           </div>
         )}
       </div>
-      <FieldError id={errId} message={error} />
+      {light ? (
+        error && <span id={errId} role="alert" className="mt-1.5 block text-xs text-[#c0392b]">{error}</span>
+      ) : (
+        <FieldError id={errId} message={error} />
+      )}
     </div>
   );
 }

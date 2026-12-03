@@ -3,12 +3,16 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { whatsappLink } from "@/data/contact";
+import { countryCodes, type CountryCode } from "@/data/countryCodes";
 import { CV_ACCEPT, CV_MAX_BYTES, CV_TYPES } from "@/data/cv";
 import type { Job } from "@/data/jobs";
 import { HONEYPOT, fileToBase64, sendToSheet } from "@/data/sheet";
+import { cleanEmail, cleanPhone, cleanWords, emailError, phoneError, wordsError } from "@/data/validation";
+import { PhoneField } from "./FormFields";
 import { startScroll, stopScroll } from "./SmoothScroll";
 
 type Status = "idle" | "uploading" | "done" | "error";
+type FieldKey = "name" | "phone" | "email";
 
 const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
@@ -29,6 +33,24 @@ export default function ApplyModal({ job, onClose }: { job: Job; onClose: () => 
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [details, setDetails] = useState<string[]>([]);
+  // Same strict rules as the other forms: letters-only name, exact-length phone for the chosen country
+  const [values, setValues] = useState<Record<FieldKey, string>>({ name: "", phone: "", email: "" });
+  const [country, setCountry] = useState<CountryCode>(countryCodes[0]);
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const errors: Record<FieldKey, string> = {
+    name: wordsError(values.name, "Name"),
+    phone: phoneError(values.phone, country),
+    email: emailError(values.email, true),
+  };
+  const show = (key: FieldKey) => ((submitted || touched[key]) && errors[key]) || "";
+  const set = (key: FieldKey, value: string) => setValues((v) => ({ ...v, [key]: value }));
+  const blur = (key: FieldKey) => () => setTouched((t) => ({ ...t, [key]: true }));
+  const pickCountry = (c: CountryCode) => {
+    setCountry(c);
+    set("phone", cleanPhone(values.phone, c));
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -61,22 +83,31 @@ export default function ApplyModal({ job, onClose }: { job: Job; onClose: () => 
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    if (status === "uploading") return;
+    if (new FormData(form).get(HONEYPOT)) {
+      setStatus("done");
+      return;
+    }
+    setSubmitted(true);
+    const firstBad = (Object.keys(errors) as FieldKey[]).find((k) => errors[k]);
+    if (firstBad) {
+      form.querySelector<HTMLElement>(`[name="${firstBad}"]`)?.focus();
+      return;
+    }
     if (!file) {
       setFileError("Please attach your CV.");
       return;
     }
-    const data = new FormData(e.currentTarget);
-    if (data.get(HONEYPOT)) {
-      setStatus("done");
-      return;
-    }
-    const name = String(data.get("name"));
+    const name = values.name.trim();
+    const phone = `${country.dial} ${values.phone}`;
+    const email = values.email.trim();
     const lines = [
       "Hello Aadhi Consulting, I'd like to apply for this job.",
       `Role: ${job.title} (${job.location})`,
       `Name: ${name}`,
-      `Phone: ${data.get("phone")}`,
-      data.get("email") ? `Email: ${data.get("email")}` : "",
+      `Phone: ${phone}`,
+      email ? `Email: ${email}` : "",
     ];
     setDetails(lines);
     setStatus("uploading");
@@ -87,8 +118,8 @@ export default function ApplyModal({ job, onClose }: { job: Job; onClose: () => 
         role: job.title,
         location: job.location,
         name,
-        phone: String(data.get("phone")),
-        email: String(data.get("email") || ""),
+        phone,
+        email,
         cv: { name: file.name, type: file.type, base64: await fileToBase64(file) },
       });
       setStatus("done");
@@ -156,20 +187,49 @@ export default function ApplyModal({ job, onClose }: { job: Job; onClose: () => 
             </button>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
             <div className="pr-10">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#3f74b5]">Apply for</p>
               <h2 id="apply-title" className="mt-1.5 text-2xl font-medium tracking-tight">{job.title}</h2>
               <p className="mt-1 text-sm text-[#0d2142]/55">{[job.location, job.type, job.salary].filter(Boolean).join(" · ")}</p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Full name" name="name" placeholder="Your name" autoComplete="name" required disabled={busy} />
-              <Field label="Phone number" name="phone" type="tel" placeholder="+91" autoComplete="tel" required disabled={busy} />
-            </div>
+            <Field
+              label="Full name"
+              name="name"
+              placeholder="Your name"
+              autoComplete="name"
+              value={values.name}
+              onChange={(e) => set("name", cleanWords(e.target.value))}
+              onBlur={blur("name")}
+              error={show("name")}
+              disabled={busy}
+            />
+            <PhoneField
+              tone="light"
+              country={country}
+              onCountry={pickCountry}
+              value={values.phone}
+              onChange={(v) => set("phone", cleanPhone(v, country))}
+              onBlur={blur("phone")}
+              error={show("phone")}
+              disabled={busy}
+            />
             {/* Spam trap: hidden from people, bots fill it in */}
             <input type="text" name={HONEYPOT} tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-            <Field label="Email (optional)" name="email" type="email" placeholder="you@example.com" autoComplete="email" disabled={busy} />
+            <Field
+              label="Email (optional)"
+              name="email"
+              type="email"
+              inputMode="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={values.email}
+              onChange={(e) => set("email", cleanEmail(e.target.value))}
+              onBlur={blur("email")}
+              error={show("email")}
+              disabled={busy}
+            />
 
             {/* CV upload */}
             <div>
@@ -261,14 +321,20 @@ export default function ApplyModal({ job, onClose }: { job: Job; onClose: () => 
   );
 }
 
-function Field({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+function Field({ label, error = "", ...props }: { label: string; error?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const errId = `apply-${props.name}-error`;
   return (
     <label className="block">
       <span className="text-sm text-[#0d2142]/60">{label}</span>
       <input
         {...props}
-        className="mt-2 w-full rounded-xl border border-[#0d2142]/12 bg-[#f6f8fc] px-4 py-3 text-[#0d2142] placeholder:text-[#0d2142]/35 outline-none transition-colors focus:border-[#3f74b5] focus:bg-white disabled:opacity-60"
+        aria-invalid={!!error}
+        aria-describedby={error ? errId : undefined}
+        className={`mt-2 w-full rounded-xl border bg-[#f6f8fc] px-4 py-3 text-[#0d2142] placeholder:text-[#0d2142]/35 outline-none transition-colors focus:border-[#3f74b5] focus:bg-white disabled:opacity-60 ${
+          error ? "border-[#d9534f]/70" : "border-[#0d2142]/12"
+        }`}
       />
+      {error && <span id={errId} role="alert" className="mt-1.5 block text-xs text-[#c0392b]">{error}</span>}
     </label>
   );
 }

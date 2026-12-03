@@ -41,22 +41,34 @@ export function companyError(value: string) {
 const EMAIL = /^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/;
 export const cleanEmail = (v: string) => v.replace(/[^a-zA-Z0-9._%+@-]/g, "").toLowerCase().slice(0, 100);
 
-export function emailError(value: string) {
+export function emailError(value: string, optional = false) {
   const v = value.trim();
-  if (!v) return "Email is required";
+  if (!v) return optional ? "" : "Email is required";
   if (!EMAIL.test(v) || v.includes("..")) return "Enter a valid email, like name@company.com";
   return "";
 }
 
-// Phone: digits only, exact length for the chosen country
-export const cleanPhone = (v: string, country: CountryCode) => v.replace(/\D/g, "").slice(0, country.max);
+// Phone: digits only, exact length for the chosen country. A pasted country code ("+91 98…", "0091…",
+// or "91" in front of an otherwise full number) and a leading 0 (local dialling) are dropped,
+// since the country code is picked separately.
+export function cleanPhone(v: string, country: CountryCode) {
+  const dial = country.dial.slice(1);
+  let digits = v.replace(/\D/g, "");
+  const typedCode = /^\s*(\+|00)/.test(v) || digits.length > country.max;
+  if (typedCode) digits = digits.replace(/^00/, "");
+  if (typedCode && digits.startsWith(dial)) digits = digits.slice(dial.length);
+  return digits.replace(/^0+/, "").slice(0, country.max);
+}
 
 export function phoneError(digits: string, country: CountryCode) {
   if (!digits) return "Phone number is required";
   const need = country.min === country.max ? `${country.min}` : `${country.min} to ${country.max}`;
   if (digits.length < country.min || digits.length > country.max)
     return `Enter a ${need} digit number for ${country.name}`;
-  if (country.iso === "IN" && !/^[6-9]/.test(digits)) return "Indian mobile numbers start with 6, 7, 8 or 9";
+  if (country.starts && !new RegExp(`^[${country.starts}]`).test(digits)) {
+    const first = country.starts.includes("-") ? country.starts.replace("-", " to ") : [...country.starts].join(", ").replace(/, (\d)$/, " or $1");
+    return `${country.name} mobile numbers start with ${first}`;
+  }
   if (/^(\d)\1+$/.test(digits)) return "Please enter a real phone number";
   return "";
 }
